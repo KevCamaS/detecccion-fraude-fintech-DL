@@ -1,0 +1,62 @@
+{
+  "dataset": {
+    "total_registros": 12000,
+    "train": 8400,
+    "validation": 1800,
+    "test": 1800,
+    "tasa_fraude_total": 0.1013,
+    "tipo_datos": "sinteticos",
+    "semilla": 42
+  },
+  "modelos": {
+    "baseline_reglas": {
+      "accuracy": 0.905,
+      "precision": 1.0,
+      "recall": 0.0284,
+      "f1_score": 0.0552,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.9716,
+      "error_rate": 0.095,
+      "inference_ms_per_tx": 0.0021,
+      "confusion_matrix": {
+        "tn": 1624,
+        "fp": 0,
+        "fn": 171,
+        "tp": 5
+      }
+    },
+    "deep_learning_mlp_numpy": {
+      "accuracy": 0.9522,
+      "precision": 0.8214,
+      "recall": 0.6534,
+      "f1_score": 0.7278,
+      "false_positive_rate": 0.0154,
+      "false_negative_rate": 0.3466,
+      "error_rate": 0.0478,
+      "inference_ms_per_tx": 0.0004,
+      "confusion_matrix": {
+        "tn": 1599,
+        "fp": 25,
+        "fn": 61,
+        "tp": 115
+      }
+    }
+  },
+  "threshold_deep_learning": 0.74,
+  "feature_columns": [
+    "monto",
+    "hora",
+    "confianza_dispositivo",
+    "antiguedad_cuenta_dias",
+    "transacciones_ultima_hora",
+    "intentos_fallidos_24h",
+    "distancia_geo_km",
+    "riesgo_comercio",
+    "nuevo_dispositivo",
+    "uso_vpn",
+    "operacion_extranjera",
+    "score_velocidad"
+  ],
+  "training_loss_inicio": 0.718078,
+  "training_loss_final": 0.283426
+}
