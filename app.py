@@ -10,7 +10,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from src.model import load_model
+# Import explícito de clases antes del pickle (necesario en Streamlit Cloud).
+from src.model import NumpyMLPClassifier, StandardScalerLite, load_model  # noqa: F401
 from src.synthetic_data import FEATURE_COLUMNS, baseline_rules
 
 ROOT = Path(__file__).resolve().parent
@@ -18,6 +19,7 @@ ARTIFACTS_DIR = ROOT / "artifacts"
 DATA_DIR = ROOT / "data"
 METRICS_PATH = ARTIFACTS_DIR / "metricas.json"
 MODEL_PATH = ARTIFACTS_DIR / "modelo_mlp_numpy.pkl"
+PREVIEW_PATH = DATA_DIR / "preview_25.csv"
 DATA_PATH = DATA_DIR / "transacciones_sinteticas.csv"
 PREVIEW_ROWS = 25
 
@@ -60,7 +62,7 @@ PRESETS = {
 
 st.set_page_config(
     page_title="Propuesta antifraude con Deep Learning",
-    page_icon="🛡️",
+    page_icon=":shield:",
     layout="centered",
     initial_sidebar_state="collapsed",
 )
@@ -77,8 +79,9 @@ def load_metrics() -> dict:
 
 
 @st.cache_data
-def load_dataset() -> pd.DataFrame:
-    return pd.read_csv(DATA_PATH)
+def load_preview() -> pd.DataFrame:
+    path = PREVIEW_PATH if PREVIEW_PATH.exists() else DATA_PATH
+    return pd.read_csv(path, nrows=PREVIEW_ROWS)
 
 
 @st.cache_resource
@@ -370,12 +373,18 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-if not METRICS_PATH.exists() or not MODEL_PATH.exists() or not DATA_PATH.exists():
-    st.error("Faltan archivos del modelo. Ejecuta `python train.py` y vuelve a abrir la app.")
+if not METRICS_PATH.exists() or not MODEL_PATH.exists():
+    st.error("Faltan archivos del modelo (`artifacts/`). Ejecuta `python train.py` y vuelve a abrir la app.")
     st.stop()
 
-metrics = load_metrics()
-df = load_dataset()
+try:
+    metrics = load_metrics()
+    _ = load_model_artifact()
+except Exception as exc:  # noqa: BLE001
+    st.error("No se pudo cargar el prototipo en este entorno.")
+    st.exception(exc)
+    st.stop()
+
 dataset = metrics["dataset"]
 rules = metrics["modelos"]["baseline_reglas"]
 dl = metrics["modelos"]["deep_learning_mlp_numpy"]
@@ -392,12 +401,17 @@ with c3:
 with c4:
     st.metric("Punto de corte", f"{threshold:.2f}")
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs(
-    ["Probar ahora", "Por qué es mejor", "Datos usados", "Cómo funciona", "Visión a futuro"]
+# Importante en Streamlit Cloud: NO usar st.tabs con todo el contenido a la vez
+# (renderiza Plotly y tablas de todas las pestañas en cada carga y se queda colgado).
+section = st.radio(
+    "Sección",
+    ["Probar ahora", "Por qué es mejor", "Datos usados", "Cómo funciona", "Visión a futuro"],
+    horizontal=True,
+    label_visibility="collapsed",
 )
 
-# ---------------- TAB 1 ----------------
-with tab1:
+# ---------------- SECCIÓN 1 ----------------
+if section == "Probar ahora":
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.markdown('<div class="title">Prueba en 10 segundos</div>', unsafe_allow_html=True)
     st.markdown(
@@ -497,8 +511,8 @@ with tab1:
         st.markdown(f'<div class="chip">• {s}</div>', unsafe_allow_html=True)
     st.markdown("</div>", unsafe_allow_html=True)
 
-# ---------------- TAB 2 ----------------
-with tab2:
+# ---------------- SECCIÓN 2 ----------------
+elif section == "Por qué es mejor":
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.markdown('<div class="title">La propuesta mejora lo que más importa</div>', unsafe_allow_html=True)
     st.markdown(
@@ -545,8 +559,8 @@ with tab2:
         config={"displayModeBar": False},
     )
 
-# ---------------- TAB 3 ----------------
-with tab3:
+# ---------------- SECCIÓN 3 ----------------
+elif section == "Datos usados":
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.markdown('<div class="title">Datos de laboratorio (sintéticos)</div>', unsafe_allow_html=True)
     st.markdown(
@@ -564,12 +578,13 @@ with tab3:
         f"Aquí solo se muestra una vista previa de {PREVIEW_ROWS} filas (de {dataset['total_registros']:,}). "
         "No se listan las 12 000 completas para que la página cargue rápido y se vea bien en el celular."
     )
-    st.dataframe(df.head(PREVIEW_ROWS), use_container_width=True, height=300)
+    df_preview = load_preview()
+    st.dataframe(df_preview.head(PREVIEW_ROWS), use_container_width=True, height=300)
     st.caption("Variables observadas: " + ", ".join(FEATURE_COLUMNS))
     st.markdown("</div>", unsafe_allow_html=True)
 
-# ---------------- TAB 4 ----------------
-with tab4:
+# ---------------- SECCIÓN 4 ----------------
+elif section == "Cómo funciona":
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.markdown('<div class="title">Cómo funciona la propuesta</div>', unsafe_allow_html=True)
     st.markdown(
@@ -591,8 +606,8 @@ with tab4:
     )
     st.markdown("</div>", unsafe_allow_html=True)
 
-# ---------------- TAB 5 ----------------
-with tab5:
+# ---------------- SECCIÓN 5 ----------------
+elif section == "Visión a futuro":
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.markdown('<div class="title">Recomendaciones y visión de escalamiento</div>', unsafe_allow_html=True)
     st.markdown(
