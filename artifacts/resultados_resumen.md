@@ -18,7 +18,7 @@ Comparacion principal:
 | Tasa de falsos positivos | 0.00% | 1.54% |
 | Tasa de falsos negativos | 97.16% | 34.66% |
 | Error total | 9.50% | 4.78% |
-| Inferencia por transaccion | 0.0021 ms | 0.0004 ms |
+| Inferencia por transaccion | 0.0018 ms | 0.0006 ms |
 
 Conclusion experimental:
 El prototipo simulado permite comparar un esquema tradicional basado en reglas frente a un modelo de Deep Learning entrenado con datos sinteticos. Los resultados sirven como validacion inicial de factibilidad tecnica, no como evidencia de despliegue real en una fintech.
